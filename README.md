@@ -597,6 +597,9 @@ llm-cost-guardian estimate gpt-4o --input-tokens 10000 --output-tokens 5000
 # View a saved report
 llm-cost-guardian report usage_report.json
 
+# Pipe just the summary (without individual usage records) as JSON
+llm-cost-guardian report usage_report.json --output json
+
 # Compare two reports side by side
 llm-cost-guardian compare before.json after.json
 

@@ -100,6 +100,40 @@ class TestEstimateCommand:
 
 
 class TestReportCommand:
+    def test_report_json_only_emits_summary(self, tmp_path):
+        path = tmp_path / "usage.json"
+        summary = {"total_cost_usd": 8e-7, "total_requests": 1, "cost_by_model": {"m": 8e-7}}
+        report_data = {"summary": summary, "records": [{"model": "m", "metadata": {"tag": "dev"}}]}
+        path.write_text(json.dumps(report_data))
+
+        result = CliRunner().invoke(cli, ["report", str(path), "--output", "json"])
+
+        assert result.exit_code == 0
+        assert json.loads(result.output) == summary
+
+    def test_report_explicit_table_matches_default(self, tmp_path):
+        path = tmp_path / "usage.json"
+        path.write_text('{"summary": {"total_requests": 7}}')
+        runner = CliRunner()
+        default = runner.invoke(cli, ["report", str(path)])
+        table = runner.invoke(cli, ["report", "--output", "table", str(path)])
+        assert default.exit_code == table.exit_code == 0
+        assert default.output == table.output
+
+    def test_report_json_missing_summary(self, tmp_path):
+        path = tmp_path / "usage.json"
+        path.write_text("{}")
+        result = CliRunner().invoke(cli, ["report", str(path), "--output", "json"])
+        assert result.exit_code == 0
+        assert json.loads(result.output) == {}
+
+    def test_report_unsupported_output(self, tmp_path):
+        path = tmp_path / "usage.json"
+        path.write_text("{}")
+        result = CliRunner().invoke(cli, ["report", str(path), "--output", "csv"])
+        assert result.exit_code == 2
+        assert "Invalid value for '--output'" in result.output
+
     def test_report_valid_file(self):
         runner = CliRunner()
         report_data = {

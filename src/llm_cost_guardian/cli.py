@@ -115,11 +115,22 @@ def estimate(model: str, input_tokens: int, output_tokens: int) -> None:
 
 @cli.command()
 @click.argument("report_file", type=click.Path(exists=True))
-def report(report_file: str) -> None:
+@click.option(
+    "--output",
+    type=click.Choice(["table", "json"]),
+    default="table",
+    show_default=True,
+    help="Format for the report summary.",
+)
+def report(report_file: str, output: str) -> None:
     """Display a summary from a JSON report file."""
     data = _load_report(report_file)
 
     summary = data.get("summary", {})
+    if output == "json":
+        click.echo(json.dumps(summary, indent=2))
+        return
+
     click.echo("=== LLM Cost Report ===")
     click.echo(f"Total cost:     ${summary.get('total_cost_usd', 0):.6f}")
     click.echo(f"Total requests: {summary.get('total_requests', 0)}")
